@@ -1,0 +1,24 @@
+# Local application records, uploads, backups and exports
+data/
+data-*/
+backups/
+uploads/
+*.sqlite*
+*.db
+*.db-*
+*.csv
+*.zip
+
+# Secrets, editor settings and Python caches
+.env
+.env.*
+*.pem
+*.key
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
