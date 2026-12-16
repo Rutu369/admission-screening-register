@@ -1,0 +1,22 @@
+test_A1_engine1_database_bypass_B1 (__main__.Gate3.test_A1_engine1_database_bypass_B1) ... B1 direct SQL: UPDATE applicants SET pcm='100.01' WHERE id=103
+  SQLite refused: CHECK constraint failed: R07_pcm
+ok
+test_A1_overlap_and_missing_configuration (__main__.Gate3.test_A1_overlap_and_missing_configuration) ... ok
+test_A2_all_named_failures_B2 (__main__.Gate3.test_A2_all_named_failures_B2) ... B2 A102:
+  R-05 · Marksheet is missing. Upload a copy.
+  R-06 · ID proof is uploaded. Clerk verification required.
+Reason completeness: 5/5 blocked fixtures (100%), including both documents unverified.
+ok
+test_A2_change_rule_without_code (__main__.Gate3.test_A2_change_rule_without_code) ... ok
+test_A2_engine2_boundaries_and_warnings (__main__.Gate3.test_A2_engine2_boundaries_and_warnings) ... ok
+test_A3_engine3_auth_and_permissions (__main__.Gate3.test_A3_engine3_auth_and_permissions) ... ok
+test_A4_interface_contract_and_atomic_audit (__main__.Gate3.test_A4_interface_contract_and_atomic_audit) ... ok
+test_A6_enforcement_depth (__main__.Gate3.test_A6_enforcement_depth) ... Enforcement depth: 10 paired probes for R-01 through R-10. Count only passing subtests.
+ok
+test_A6_search_and_screen_speed (__main__.Gate3.test_A6_search_and_screen_speed) ... Search + screen 1,000 rows, 5 runs in memory, seconds: 0.0166 0.0157 0.0137 0.0124 0.013
+ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.306s
+
+OK
