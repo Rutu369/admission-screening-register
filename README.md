@@ -6,7 +6,12 @@ This Python web app helps a college track applications from registration to a fi
 
 **[Run the demo](#run-the-demo) · [Understand the code](#follow-one-application-through-the-code) · [Faculty walkthrough](docs/demo-guide.md#five-minute-walkthrough) · [Test evidence](docs/demo-guide.md#gate-3-evidence) · [Team guide](CONTRIBUTING.md)**
 
-**First demo** · Open A102 as an officer. The two problems appear together. To fix them, sign in as a clerk and verify the documents. The officer can then move the application forward.
+## Start with a student
+
+1. On the sign-in page, click **Apply as a new student**. Enter a name, phone, course, quota and PCM percentage. Use fictional information only.
+2. Attach a marksheet and ID proof, or add them later. For practice, use **Get a sample PDF** for both files. Create a username and password and submit.
+3. Note your application ID. Sign out and use **clerk** with **Demo@123**. Open your record under **Review files**. Download each file, choose **Verified**, **Rejected** or **Missing** and click **Save verification** once. A file must be present to verify or reject it.
+4. Sign in as **officer** and open the same application. Check each stage in order, review the scores and enter a reason for the final outcome.
 
 ## Run the demo
 
@@ -54,7 +59,7 @@ The first run creates **data/register.sqlite** on your computer. Each download s
 Open a terminal in the project folder. Run `python testing/checks.py` or `python3 testing/checks.py`. The checks use a separate database.
 
 - [Test cases](testing/checks.py) and [recorded results](testing/results.txt) cover the example 45% cut-off, access checks, blocked decisions and attempts to bypass the form.
-- [Browser test](testing/browser_check.py) covers all five roles. The [saved browser results](testing/browser-results.txt) describe the earlier interface.
+- [Browser test](testing/browser_check.py) covers all five roles. See the [browser results](testing/browser-results.txt) for the student and clerk workflow.
 - [Defect notes](testing/defects.md) explain problems found during development and how to retest them.
 
 The [demo guide](docs/demo-guide.md) includes the assessment mapping and the assumptions behind the sample rules. Confirm actual cut-offs and admissions policies with the college before any real use.

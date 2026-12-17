@@ -40,9 +40,10 @@ def exercise(url):
         t.set_input_files('input[type=file] >> nth=0',app.ROOT/'static/sample.pdf')
         t.click('button:text("Upload file")')
         t.wait_for_selector('text=Saved successfully')
-        for i in range(2):
-            t.click(f'button:text("Save verification") >> nth={i}')
-            t.wait_for_selector(f'.Verified >> nth={i}')
+        for k in (1,2):
+            t.select_option(f'[name=status{k}]','Verified')
+        t.click('button:text("Save verification")')
+        expect(t.locator('.Verified')).to_have_count(2)
         t.wait_for_selector('text=All required checks passed')
         print('PASS clerk upload and verification')
         t.click('#logout')
@@ -74,12 +75,30 @@ def exercise(url):
         t.wait_for_selector('text=Final outcome')
         assert t.evaluate('document.documentElement.scrollWidth')==390
         t.click('#logout')
-        t.click('text=Register here')
-        for k,v in dict(name='Sample Student',login='sample12',password='Sample123',phone='9876543210').items():
+        t.click('text=Apply as a new student')
+        for k,v in dict(name='Sample Student',pcm='76.50',login='sample12',password='Sample123',phone='9876543210').items():
             t.fill(f'[name={k}]',v)
-        t.click('button:text("Register applicant")')
+        for name in ['marksheet','identity']:
+            t.set_input_files(f'[name={name}]',app.ROOT/'static/sample.pdf')
+        assert t.evaluate('document.documentElement.scrollWidth')==390
+        t.click('button:text("Submit application")')
         t.wait_for_selector('text=registered.')
+        t.wait_for_selector('text=76.50%')
+        expect(t.locator('.Uploaded')).to_have_count(2)
+        t.click('#logout')
+        login('clerk')
+        t.click('text=Sample Student')
+        t.select_option('[name=status1]','Verified')
+        t.select_option('[name=status2]','Rejected')
+        t.fill('[name=note2]','Unclear copy')
+        t.click('text=Save verification')
+        t.wait_for_selector('text=Verification saved')
+        t.click('#logout')
         login('sample12','Sample123')
+        t.wait_for_selector('text=Unclear copy')
+        expect(t.locator('.Verified')).to_have_count(1)
+        expect(t.locator('.Rejected')).to_have_count(1)
+        print('PASS applicant PCM and both files, clerk review at registration and saved note')
         t.wait_for_selector('text=Edit contact and course details')
         t.click('#logout')
         login('management')

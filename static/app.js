@@ -39,7 +39,7 @@ async function api(action,fields={}){
 }
 const credentials=`${input('login','Username','','required autocomplete="username" pattern="[a-zA-Z0-9_.\\-]{3,40}"')}${input('password','Password','','required type="password" minlength="8" autocomplete="current-password"')}`;
 function auth(signup=false){
- root.innerHTML=`<div class="auth"><div class="cover">${brand}<h1>Admission Stage-Wise Screening Register</h1><p>Track applications from registration to the final decision.</p>
+ root.innerHTML=`<div class="auth ${signup?'applying':''}"><div class="cover">${brand}<h1>Admission Stage-Wise Screening Register</h1><p>Track applications from registration to the final decision.</p>
  <svg class="campus" viewBox="0 0 380 205" fill="none" stroke="#71cbbd" stroke-width="1.7" stroke-linejoin="round">
  <circle cx="275" cy="72" r="59" fill="#21425a" stroke="none"/>
  <path d="M10 194h360M22 194v-79h101v79M257 194v-79h101v79M14 115v-9h109M257 106h109v9h-8M119 100h142v-9H119zM108 91l82-48 82 48zM139 84l51-30 51 30zM128 100v79h124v-79M120 179h140v7H120zM112 186h156v8H112zM190 43V9l30 8-30 9M171 179v-33a19 19 0 0 1 38 0v33m-19 0v-51"/>
@@ -48,13 +48,35 @@ function auth(signup=false){
  <div class="login stack">${flash}
  ${signup?`<h2>New application</h2>${registration()}<a href="#login">Back to sign in</a>`:
  `<h1>Sign in</h1><p class="sub">Use your staff or applicant account.</p><form data-act="login" class="stack">${credentials}${btn('Sign in')}</form>
- <p>First time applying? <a href="#apply">Register here</a></p>
- <div class="notice c0"><strong>Demo accounts</strong><p>Use <b>officer</b>, <b>clerk</b>, <b>applicant</b>, <b>admin</b> or <b>management</b> with password <b>Demo@123</b>.</p><p class="space">Fictional data only. Start with officer and open A102.</p></div>`}</div></div>`;
+ <p><a class="btn light" href="#apply">Apply as a new student</a></p>
+ <div class="notice c0"><strong>Demo accounts</strong><p>Use <b>officer</b>, <b>clerk</b>, <b>applicant</b>, <b>admin</b> or <b>management</b> with password <b>Demo@123</b>.</p><p class="space">Use sample data only. Choose clerk to verify documents.</p></div>`}</div></div>`;
  flash='';
 }
 const courses=()=> (programmes||[{id:1,name:'BCA'},{id:2,name:'B.Sc. Computer Science'},{id:3,name:'B.Com.'}]).filter(p=>p.active!==0).map(p=>[p.id,p.name]);
+const fileField=(key,title)=>`<label>${title}<input type="file" name="${key}" accept=".pdf,.jpg,.jpeg,.png"></label>`;
+const fileHint='<p class="sub">PDF, JPG or PNG up to 2 MB each. <a href="/sample.pdf" download>Get a sample PDF</a></p>';
+const percentField=(name,label,value,required=false)=>input(name,label,value,`type="text" inputmode="decimal" pattern="[0-9]{1,3}([.][0-9]{1,2})?" placeholder="e.g. 75.50" ${required?'required':''}`);
+const scores=a=>`<div class="grid">${percentField('pcm','PCM percentage',a.pcm,true)}${percentField('entrance','Entrance score (%)',a.entrance)}</div>`;
 function registration(a={}){
- return `<form data-act="${a.id?'profile':'register'}" class="stack"><div class="grid">${input('name','Full name',a.name,'required maxlength="80"')}${input('phone','Phone',a.phone,'required pattern="[0-9]{10}" placeholder="10 digits"')}${input('email','Email (optional)',a.email,'type="email"')}${input('alternate','Alternate phone (optional)',a.alternate,'pattern="[0-9]{10}"')}${select('programme','Programme',courses(),a.programme)}${select('quota','Quota',['Govt','COMEDK','Management'],a.quota)}${a.id?'':credentials}</div>${btn(a.id?'Save changes':'Register applicant')}</form>`;
+ const fields=`<div class="grid">
+  ${input('name','Full name',a.name,'required maxlength="80"')}
+  ${input('phone','Phone',a.phone,'required pattern="[0-9]{10}" placeholder="10 digits"')}
+  ${select('programme','Course',courses(),a.programme)}
+  ${select('quota','Quota',['Govt','COMEDK','Management'],a.quota)}
+  ${input('email','Email (optional)',a.email,'type="email"')}
+  ${input('alternate','Alternate phone (optional)',a.alternate,'pattern="[0-9]{10}"')}
+ </div>`;
+ if(a.id)return `<form data-act="profile" class="stack">${fields}${btn('Save changes')}</form>`;
+ return `<form data-act="register" class="stack">
+  <h3>1. Your details</h3>${fields}
+  <h3>2. Marks</h3><p class="sub">Enter your combined Physics, Chemistry and Maths percentage from 0 to 100. Only COMEDK needs an entrance score before eligibility.</p>
+  ${scores(a)}
+  <h3>3. Documents</h3><p class="sub">Attach both now or add them later from My application.</p>
+  <div class="grid">${fileField('marksheet','Marksheet')}${fileField('identity','ID proof')}</div>${fileHint}
+  <h3>4. Create a student login</h3><p class="sub">Choose a username of at least 3 letters or numbers and a password of at least 8 characters.</p>
+  <div class="grid">${credentials}</div>
+  ${btn('Submit application')}
+ </form>`;
 }
 function shell(page,title,body){
  const nav=role==='Applicant'?[['detail','list','My application']]:[['register','list','Applicants'],['reports','chart','Reports']];
@@ -67,12 +89,12 @@ function shell(page,title,body){
 async function register(){
  const {items,total}=await api('list',filters);
  const page=filters.page||0;
- shell('register','Applicants',head('Applicants',total+' matching application'+(total===1?'':'s'),role==='Clerk'?link('new',icon('plus')+'New applicant'):'')
+ shell('register','Applicants',head('Applicants',({Clerk:'Open a record marked Review files. Check both documents and save their status.',Officer:'Open an application to check the rules and move it to the next stage.',Management:'Open Reports for admission totals and quota details.',Administrator:'Use Rule register for cut-offs or Staff accounts to manage access.'})[role],role==='Clerk'?link('new',icon('plus')+'New applicant'):'')
  +`<section class="card table">
  <form class="filters" data-act="filter"><div class="search">${icon('search')}<input name="q" aria-label="Search" placeholder="Search by ID, name or phone" value="${esc(filters.q)}"></div>
  <select aria-label="Stage" name="stage">${opts([['','All stages'],...stages.map((s,i)=>[i+1,s])],filters.stage)}</select>
  <select aria-label="Status" name="status">${opts([['','All statuses'],'Ready','Blocked','Approved','Rejected'],filters.status)}</select>${btn('Search',true)}${filters.q||filters.stage||filters.status?link('clear','Clear',true):''}</form>
- ${table(['Applicant','Programme','Current stage','Status'],items.map(a=>`<tr data-url="app/${a.id}"><td><div class="flex">${avatar(a.name,a.id)}<div><a href="#app/${a.id}">${esc(a.name)}</a><small>A${a.id}<span class="mobile-stage"> · ${stages[a.stage-1]}</span></small></div></div></td><td>${esc(a.course)}</td><td>${stages[a.stage-1]}</td><td>${pill(a.status)}</td></tr>`))}
+ ${table(['Applicant','Programme','Current stage','Status'],items.map(a=>`<tr data-url="app/${a.id}"><td><div class="flex">${avatar(a.name,a.id)}<div><a href="#app/${a.id}">${esc(a.name)}</a><small>A${a.id}<span class="mobile-stage"> · ${stages[a.stage-1]}</span></small></div></div></td><td>${esc(a.course)}</td><td>${stages[a.stage-1]}</td><td>${a.review?'<span class="pill Pending">Review files</span>':pill(a.status)}</td></tr>`))}
  <div class="bottom row">${total?20*page+1:0}–${20*page+items.length} of ${total} applications<div class="flex">${linkExport()}${page?'<button id="prev" class="light">Previous</button>':''}${20*(page+1)<total?'<button id="next" class="light">Next</button>':''}</div></div></section>`);
 }
 function linkExport(all=false){return `<a class="btn light" href="/export?${esc(new URLSearchParams(all?{}:filters))}">${icon('save')}Export CSV</a>`}
@@ -98,12 +120,13 @@ function officerAction(stage,blocked){
 const fold=(label,body)=>`<details class="fold"><summary>${label}</summary><div class="space stack">${body}</div></details>`;
 
 function screeningPanel(a,c,history){
- const heading=`<div class="row"><h2>${a.final==='Pending'?stages[a.stage-1]:'Final outcome'}</h2>${pill(c.status)}</div>`;
+ const heading=`<div class="row"><h2>${a.final==='Pending'?stages[a.stage-1]:'Final outcome'}</h2>${pill(a.stage===1&&role!=='Officer'?'Pending':c.status)}</div>`;
  if(a.final!=='Pending'){
-  return `<section class="card stack">${heading}<p>${esc(history[0]?.rationale)}</p></section>`;
+  return `<section class="card stack">${heading}<p>${esc(history[0]?.rationale)}</p><small>This application is closed. Sign out and select Apply as a new student to start a new example.</small></section>`;
  }
  const blocked=c.reasons.length>0;
- const guidance=blocked?reasons(c.reasons,[]):`<p>${role==='Officer'?'All required checks passed.':'All required checks passed. Waiting for the admission officer.'}</p>`;
+ const pending=a.stage===1&&['Clerk','Applicant'].includes(role)&&!blocked;
+ const guidance=pending?'<p>Registration saved. The clerk can check your files now. The officer moves the application to the next stage.</p>':blocked?reasons(c.reasons,[]):`<p>${role==='Officer'?'All required checks passed.':'All required checks passed. Waiting for the admission officer.'}</p>`;
  const notes=c.warnings.length?fold('Optional checks ('+c.warnings.length+')',reasons([],c.warnings)):'';
  return `<section class="card stack">${heading}${guidance}${notes}${officerAction(a.stage,blocked)}</section>`;
 }
@@ -113,24 +136,38 @@ async function detail(id){
  record={id:a.id,revision:a.revision,stage:a.stage};
  const editable=a.final==='Pending', canUpload=['Applicant','Clerk'].includes(role)&&a.stage<=2;
  const profile=`<div class="grid">${[['Phone',a.phone],['Alternate',a.alternate],['Email',a.email],['Fee status',a.fee]].map(([k,x])=>`<div><small>${k}</small>${esc(x)||'—'}</div>`).join('')}</div>`;
+ const reviewing=role==='Clerk'&&a.stage<=2;
  const docHTML=[1,2].map(k=>{
- let d=docs[k]||{status:'Missing'};
- return `<div class="line stack"><div class="row"><strong>${k===1?'Marksheet':'ID proof'} ${c.limits.required&k?'· Required':''}</strong>${pill(d.status)}</div>
- ${d.reviewer?`<small>${esc(d.clerk)} (#${d.reviewer}) · ${d.reviewed_at} ${esc(d.note)}</small>`:''}
- ${d.present&&['Clerk','Officer','Applicant'].includes(role)?`<a href="/document?id=${a.id}&kind=${k}">Download file</a>`:''}
- ${canUpload&&!(role==='Applicant'&&d.status==='Verified')?`<form data-kind="${k}" data-act="upload" class="stack"><input type="file" aria-label="Upload ${k===1?'marksheet':'ID proof'}" name="file" accept=".pdf,.jpg,.jpeg,.png" required>${btn(d.present?'Replace file':'Upload file',true)}</form>`:''}
- ${role==='Clerk'&&a.stage===2?`<form data-kind="${k}" data-act="verify" class="stack"><div class="grid">${select('status','Verification',d.present?['Verified','Rejected','Missing']:['Missing'],d.status)}${input('note','Clerk note',d.note,'')}</div>${btn('Save verification')}</form>`:''}</div>`}).join('');
+  const d=docs[k]||{status:'Missing'}, name=k===1?'Marksheet':'ID proof';
+  const download=d.present&&['Clerk','Officer','Applicant'].includes(role)?`<a href="/document?id=${a.id}&kind=${k}">Download ${name.toLowerCase()}</a>`:'';
+  const upload=canUpload&&!(role==='Applicant'&&d.status==='Verified')?
+   `<form data-kind="${k}" data-act="upload" class="stack"><input type="file" aria-label="Upload ${name}" name="file" accept=".pdf,.jpg,.jpeg,.png" required>${btn(d.present?'Replace file':'Upload file',true)}</form>`:'';
+  const status=d.present?['Verified','Rejected','Missing']:['Missing'];
+  const controls=reviewing?`<div class="grid">
+   <label>${name} status<select form="review" name="status${k}">${opts([['',d.reviewer?'Keep '+d.status.toLowerCase():'Choose status'],...status],'')}</select></label>
+   <label>Note (optional)<input form="review" name="note${k}" placeholder="e.g. Please upload a clear copy"></label>
+   </div>`:'';
+  return `<div class="line stack"><div class="row"><strong>${name}</strong>${pill(d.status)}</div>
+   ${d.reviewer?`<small>${esc(d.clerk)} · ${d.reviewed_at} ${esc(d.note)}</small>`:''}
+   ${download}${controls}
+   ${d.present&&upload?fold('Replace '+name.toLowerCase(),upload):upload}</div>`;
+ }).join('');
+ const review=reviewing?`<form id="review" data-act="review" class="stack">${btn('Save verification')}</form>`:'';
+ const canEnter=canUpload&&docs[1]?.status!=='Verified';
+ const summary=`<p>PCM <b>${a.pcm?a.pcm+'%':'Not entered'}</b> · Entrance <b>${a.entrance?a.entrance+'%':'Not entered'}</b></p>`;
+ const submitted=summary+(canEnter?fold(a.pcm?'Edit marks':'Enter marks',`<form data-act="scores" class="stack">${scores(a)}${btn('Save marks')}</form>`):'');
  const marks=a.stage<3?'':card('Academic scores',`<p class="sub">PCM cut-off ${c.limits.cutoff==null?'unavailable':(c.limits.cutoff/100).toFixed(2)+'%'} ${c.limits.minimum!=null&&c.limits.maximum!=null&&c.limits.precision!=null?` · ${c.limits.minimum/100}–${c.limits.maximum/100}% · Up to ${c.limits.precision} decimal places`:''}</p>`+
  (a.stage===3&&['Clerk','Officer'].includes(role)?`<form data-act="marks" class="stack"><div class="grid">${input('pcm','PCM (%)',a.pcm,'inputmode="decimal" required pattern="[0-9]{1,3}([.][0-9]{1,2})?"')}${input('entrance',a.quota==='COMEDK'?'Entrance (%)':'Entrance (%) · Optional',a.entrance,'inputmode="decimal" pattern="[0-9]{1,3}([.][0-9]{1,2})?"')}</div>${select('fee','Fee status',['Pending','Paid','Loan review'],a.fee)}${btn('Save scores')}</form>`:`<p>PCM ${a.pcm?a.pcm+'%':'—'} · Entrance ${a.entrance?a.entrance+'%':'—'}</p>`));
  const contact=canUpload&&a.stage===1?fold('Edit contact and course details',registration(a)):fold('Contact and fee details',profile);
- const files=(canUpload?'<p class="sub">PDF, PNG or JPEG up to 2 MB. <a href="/sample.pdf" download>Download sample PDF</a></p>':'')+docHTML;
- const checklist=a.stage===2?card('Documents',files):fold('Documents',files);
+ const files=(reviewing?'<p>Check the files against the marks above. Choose a status for each. If a file is missing, upload it first or mark it Missing.</p>':'')+(canUpload?fileHint:'')+docHTML+review;
+ const checklist=a.stage<=2?card(reviewing?'Verify documents':'Documents',files):fold('Documents',files);
  const steps=`<div class="steps">${stages.map((s,i)=>`<div class="step ${i+1===a.stage?'current':i<a.stage?'done':''}">${i+1}. ${s}</div>`).join('')}</div>`;
  const title=head(esc(a.name),`A${a.id} · ${esc(a.course)} · ${a.quota}`,role==='Applicant'?'':link('register','← Applicants',true));
  const panel=screeningPanel(a,c,history);
+ const early=a.stage<=2?card('Submitted marks',submitted):'';
  const task=a.stage===3&&['Clerk','Officer'].includes(role)?marks+panel:panel+marks;
  shell(role==='Applicant'?'detail':'register','Application A'+a.id,
-  `<div class="record">${title}${steps}${task}${checklist}${contact}</div>`);
+  `<div class="record">${title}${steps}${reviewing?early+checklist+task:task+early+checklist}${contact}</div>`);
 }
 async function reporting(audit){
  const day=audit?lastAudit:(lastReport||today),page=audit?'audit':'reports';
@@ -152,10 +189,10 @@ const labels={cutoff:'PCM cut-off (%)',minimum:'Minimum score (%)',maximum:'Maxi
 async function administration(page){
  const data=await api('admin');
  const title={rules:'Rule register',staff:'Staff accounts',backups:'Backups'}[page];
- let html=head(title,'Administrator workspace');
+ let html=head(title,{rules:'Choose a course, set the new rule and select when it applies.',staff:'Create a staff login or change access for an existing account.',backups:'Save a copy before changing rules or testing the demo.'}[page]);
  if(page==='rules'){
  const val=r=>['cutoff','minimum','maximum'].includes(r.key)?(r.value/100).toFixed(2)+'%':r.key==='required'?['','Marksheet','ID proof','Both'][r.value]:r.value;
- html+=card('Add a rule version',`<p class="sub">The initial values are examples. Enter 45 for 45%. Document codes are 1 for marksheet, 2 for ID proof and 3 for both. Use whole numbers for days and decimal places.</p><form data-act="rule" class="stack"><div class="grid">${select('programme','Programme',courses())}${select('key','Rule',Object.entries(labels))}${input('value','Value')}${select('replace','Earlier version',[['no','Preserve existing dates'],['yes','End previous version the day before']])}${input('start','Valid from',today,'required type="date" min="'+today+'"')}${input('end','Valid through','','required type="date"')}</div>${btn('Save version')}</form>`);
+ html+=card('Add a rule version',`<p class="sub">Enter 45 for a 45% cut-off. Use whole numbers for days and decimal places.</p><form data-act="rule" class="stack"><div class="grid">${select('programme','Programme',courses())}${select('key','Rule',Object.entries(labels))}<div id="ruleValue">${input('value','Value')}</div>${select('replace','Earlier version',[['no','Preserve existing dates'],['yes','End previous version the day before']])}${input('start','Valid from',today,'required type="date" min="'+today+'"')}${input('end','Valid through','','required type="date"')}</div>${btn('Save version')}</form>`);
  html+=card('Rule versions',table(['ID','Programme','Rule','Value','Valid from','Through'],data.rules.map(r=>tr('#'+r.id,esc(programmes.find(p=>p.id===r.programme).name),r.rule_id+' · '+labels[r.key],val(r),r.valid_from,r.valid_to))));
  }else if(page==='staff'){
  const roles=['Officer','Clerk','Management','Administrator'];
@@ -185,6 +222,13 @@ async function start(){
  try{const s=await api('me');me={...s.user,own:s.own};({role}=me);({stages,today,programmes}=s)}catch{me=null}
  await render();
 }
+root.addEventListener('change',e=>{
+ if(e.target.name==='key'){
+  document.querySelector('#ruleValue').innerHTML=e.target.value==='required'
+   ?select('value','Required files',[[3,'Both documents'],[1,'Marksheet only'],[2,'ID proof only']])
+   :input('value','Value');
+ }
+});
 root.addEventListener('click',async e=>{
  const b=e.target.closest('button'),row=e.target.closest('[data-url]');
  if(row)go(row.dataset.url);
@@ -198,25 +242,33 @@ root.addEventListener('submit',async e=>{
  f.querySelector('.error')?.remove();
  if(act==='filter'){filters=d;return render()}
  if(act==='audit'||act==='reports'){if(act==='audit')lastAudit=d.day;else lastReport=d.day;return render()}
- if(act==='verify'&&d.status==='Missing'&&f.closest('.line').querySelector('a')&&!confirm('Mark missing and remove the uploaded file?'))return;
+ if(act==='review'&&[1,2].some(k=>d['status'+k]==='Missing'&&document.querySelector('a[href="/document?id='+record.id+'&kind='+k+'"]'))&&!confirm('Remove the file marked Missing?'))return;
  if(act==='restore'&&!confirm('Replace the current database with this snapshot and sign everyone out? A safety backup will be created.'))return;
  if(act==='decide'&&b.value!=='Advanced'&&!confirm('Record this final decision?'))return;
  try{
  b.disabled=true;
  if(act==='login'){await api(act,d);history.replaceState(null,'','#register');return start()}
- if(act==='upload'){
- if(d.file.size>2097152)throw Error('Maximum upload is 2 MB.');
- const file=d.file;
- d.file=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(file)});
+ for(const key of ['file','marksheet','identity']){
+  const file=d[key];
+  if(!(file instanceof File))continue;
+  if(!file.name){delete d[key];continue}
+  if(file.size>2097152||!file.size)throw Error('Choose a non-empty file up to 2 MB.');
+  d[key]=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=()=>reject(Error('Cannot read file.'));reader.readAsDataURL(file)});
  }
- if(['upload','verify','profile','marks','decide'].includes(act))Object.assign(d,record);
+ if(['upload','review','profile','scores','marks','decide'].includes(act))Object.assign(d,record);
  if(f.dataset.kind)d.kind=f.dataset.kind;
  if(f.dataset.uid)d.uid=f.dataset.uid;
  if(act==='decide'){d.result=b.value;d.target=record.stage+1;d.rationale??=''}
  const res=await api(act,d);
  if(res.logout){me=null;flash=notice('Snapshot restored. Sign in again.');return go('login')}
- if(act==='register'){flash=notice('Application A'+res.id+' registered.');return go(me?'app/'+res.id:'login')}
- flash=res.decision?notice(res.decision==='Blocked'?'Still blocked. Complete the checks below.':res.decision==='Advanced'?'Moved to '+stages[record.stage]+'.':'Application '+res.decision.toLowerCase()+'.',res.decision==='Blocked'?'error':'success'):notice('Saved successfully.');
+ if(act==='register'){
+  flash=notice('Application A'+res.id+' registered.');
+  if(me)return go('app/'+res.id);
+  await api('login',{login:d.login,password:d.password});
+  history.replaceState(null,'','#detail');
+  return start();
+ }
+ flash=res.decision?notice(res.decision==='Blocked'?'Still blocked. Complete the checks below.':res.decision==='Advanced'?'Moved to '+stages[record.stage]+'.':'Application '+res.decision.toLowerCase()+'.',res.decision==='Blocked'?'error':'success'):notice(act==='review'?'Verification saved.':'Saved successfully.');
  await render();
  }catch(err){if(!me&&act!=='login'&&act!=='register')auth();else f.insertAdjacentHTML('beforeend',notice(err.message,'error'))}
  finally{b.disabled=false}

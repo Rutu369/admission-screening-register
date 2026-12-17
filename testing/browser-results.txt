@@ -2,4 +2,5 @@ PASS officer preview and blocked decision
 PASS clerk upload and verification
 PASS exact cutoff, advancement and final approval
 PASS reports, administration, backup and restore
+PASS applicant PCM and both files, clerk review at registration and saved note
 PASS mobile registration, management filter and CSV download

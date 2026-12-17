@@ -64,6 +64,14 @@ class Register:
         self.actor = 0
         self.db.create_function('current_actor', 0, lambda: self.actor)
 
+        # Upgrade existing demo databases, including restored snapshots, in place.
+        if self.db.execute("PRAGMA user_version").fetchone()[0]==0 and self.db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='marks_guard'").fetchone():
+            schema=(ROOT/'database/schema.sql').read_text(encoding='utf-8')
+            guards=schema.split('-- BEGIN review permissions')[1].split('-- END review permissions')[0]
+            self.db.executescript("BEGIN IMMEDIATE; DROP TRIGGER marks_guard; DROP TRIGGER document_insert;"
+                                  +guards+"PRAGMA user_version=1; COMMIT;")
+
     def rows(self, sql, *args):
         return [dict(row) for row in self.db.execute(sql, args)]
 
@@ -87,9 +95,20 @@ class Register:
     def register(self, data):
         values = profile(data)
         require(self.rows('SELECT id FROM programmes WHERE id=? AND active',values[4]),'R-03 · Inactive programme.')
+        pcm=data.get('pcm','')
+        score(pcm)
+        entrance=data.get('entrance','')
+        if entrance:
+            score(entrance)
         owner = self.account(values[0], data['login'], data['password'], 'Applicant')
-        return self.run('INSERT INTO applicants(user_id,name,phone,email,alternate,programme,quota) VALUES(?,?,?,?,?,?,?)',
-                        owner, *values)
+        app=self.run('INSERT INTO applicants(user_id,name,phone,email,alternate,programme,quota,pcm,entrance) VALUES(?,?,?,?,?,?,?,?,?)',
+                     owner,*values,pcm,entrance or None)
+        if not self.actor:
+            self.actor=owner
+        for kind,key in [(1,'marksheet'),(2,'identity')]:
+            if data.get(key):
+                self.upload(app,kind,data[key])
+        return app
 
     def record(self, app):
         return self.one('''SELECT a.*,p.name course,p.active FROM applicants a

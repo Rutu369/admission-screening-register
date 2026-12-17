@@ -89,16 +89,22 @@ CREATE TRIGGER profile_guard BEFORE UPDATE OF name,phone,programme,email,alterna
  SELECT 1 FROM users WHERE id=current_actor() AND active AND (role='Clerk' OR id=old.user_id));
  SELECT RAISE(ABORT,'R-03 Inactive programme') WHERE NOT EXISTS(SELECT 1 FROM programmes WHERE id=new.programme AND active);
 END;
+-- BEGIN review permissions
 CREATE TRIGGER marks_guard BEFORE UPDATE OF pcm,entrance,fee ON applicants BEGIN
- SELECT RAISE(ABORT,'R-09 Marks locked') WHERE old.stage<>3 OR NOT EXISTS(SELECT 1 FROM users WHERE id=current_actor() AND active AND role IN ('Officer','Clerk'));
+ SELECT RAISE(ABORT,'R-09 Marks locked') WHERE NOT EXISTS(
+ SELECT 1 FROM users WHERE id=current_actor() AND active AND (
+ (old.stage=3 AND role IN ('Officer','Clerk')) OR
+ (old.stage IN (1,2) AND new.fee=old.fee AND (id=old.user_id OR role='Clerk')
+ AND NOT EXISTS(SELECT 1 FROM documents WHERE application=old.id AND type=1 AND status='Verified'))));
 END;
 -- A document change is an atomic delete + insert. The server never permits edits after clearance.
 CREATE TRIGGER document_insert BEFORE INSERT ON documents BEGIN
  SELECT RAISE(ABORT,'R-09 Document access denied') WHERE NOT EXISTS(
  SELECT 1 FROM applicants a JOIN users u ON u.id=current_actor() AND u.active WHERE a.id=new.application AND a.stage IN(1,2)
  AND ((new.status='Uploaded' AND (u.id=a.user_id OR u.role='Clerk') AND new.reviewer IS NULL)
- OR (a.stage=2 AND u.role='Clerk' AND new.reviewer=u.id)));
+ OR (u.role='Clerk' AND new.reviewer=u.id)));
 END;
+-- END review permissions
 CREATE TRIGGER document_update BEFORE UPDATE ON documents BEGIN SELECT RAISE(ABORT,'Use document replacement'); END;
 CREATE TRIGGER document_remove BEFORE DELETE ON documents BEGIN
  SELECT RAISE(ABORT,'R-09 Document locked') WHERE NOT EXISTS(SELECT 1 FROM applicants a JOIN users u ON u.id=current_actor()
@@ -134,3 +140,5 @@ CREATE TRIGGER apply_decision AFTER INSERT ON audit_logs WHEN new.result<>'Block
  UPDATE applicants SET stage=new.to_stage,final=CASE WHEN new.result='Advanced' THEN 'Pending' ELSE new.result END,
  revision=revision+1 WHERE id=new.application;
 END;
+
+PRAGMA user_version=1;

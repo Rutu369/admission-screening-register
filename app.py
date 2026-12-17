@@ -52,6 +52,7 @@ def handle(reg,user,d):
     if action=='register':
         if user:
             allowed(user,'Clerk')
+            reg.actor=user['id']
         return {'id':reg.register(d)}
     require(user,'Sign in first.')
     reg.actor=user['id']
@@ -62,6 +63,11 @@ def handle(reg,user,d):
     if action=='list':
         allowed(user,*STAFF)
         items=search(reg,d)
+        if user['role']=='Clerk':
+            waiting={row['application'] for row in reg.rows("SELECT application FROM documents WHERE status='Uploaded'")}
+            for a in items:
+                a['review']=a['id'] in waiting and a['stage']<=2
+            items.sort(key=lambda a:(not a['review'],a['stage']>2,-a['id']))
         start=max(0,int(d.get('page',0)))*20
         return dict(items=items[start:start+20],total=len(items),counts={k:sum(a['status']==k for a in items)
                     for k in ['Ready','Blocked','Approved','Rejected']})
@@ -129,9 +135,25 @@ def handle(reg,user,d):
         allowed(user,'Clerk','Applicant')
         require(a['stage']<=2,'R-09 · Uploads closed.')
         reg.upload(app,int(d['kind']),d['file'])
+    elif action=='scores':
+        allowed(user,'Applicant','Clerk')
+        require(a['stage']<=2 and reg.documents(app).get(1,{}).get('status')!='Verified','Marks are locked after verification.')
+        score(d['pcm'])
+        if d.get('entrance'):
+            score(d['entrance'])
+        reg.run('UPDATE applicants SET pcm=?,entrance=? WHERE id=?',d['pcm'],d.get('entrance') or None,app)
+        reg.event('Submitted scores updated',app)
+    elif action=='review':
+        allowed(user,'Clerk')
+        require(a['stage']<=2,'Verification is closed.')
+        require(d.get('status1') or d.get('status2'),'Choose a status for at least one document.')
+        for kind in DOCS:
+            status=d.get('status'+str(kind))
+            if status:
+                reg.verify(app,kind,status,d.get('note'+str(kind),'').strip())
     elif action=='verify':
         allowed(user,'Clerk')
-        require(a['stage']==2,'R-09 · Verification closed.')
+        require(a['stage']<=2,'R-09 · Verification closed.')
         reg.verify(app,int(d['kind']),d['status'],d['note'])
     elif action=='marks':
         allowed(user,'Officer','Clerk')
@@ -179,7 +201,7 @@ class Web(BaseHTTPRequestHandler):
         if url.path=='/api' and self.command=='POST':
             require(self.headers.get('Content-Type')=='application/json','Expected JSON.')
             size=int(self.headers['Content-Length'])
-            require(0<size<3000000,'Request too large. Limit uploads to 2 MB.')
+            require(0<size<5700000,'Request too large. Limit uploads to 2 MB.')
             d=json.loads(self.rfile.read(size))
             if d['action']=='login':
                 rows=reg.rows('SELECT * FROM users WHERE login=? AND active',d['login'].strip())

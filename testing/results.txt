@@ -13,10 +13,10 @@ test_A3_engine3_auth_and_permissions (__main__.Gate3.test_A3_engine3_auth_and_pe
 test_A4_interface_contract_and_atomic_audit (__main__.Gate3.test_A4_interface_contract_and_atomic_audit) ... ok
 test_A6_enforcement_depth (__main__.Gate3.test_A6_enforcement_depth) ... Enforcement depth: 10 paired probes for R-01 through R-10. Count only passing subtests.
 ok
-test_A6_search_and_screen_speed (__main__.Gate3.test_A6_search_and_screen_speed) ... Search + screen 1,000 rows, 5 runs in memory, seconds: 0.0166 0.0157 0.0137 0.0124 0.013
+test_A6_search_and_screen_speed (__main__.Gate3.test_A6_search_and_screen_speed) ... Search + screen 1,000 rows, 5 runs in memory, seconds: 0.05 0.0408 0.036 0.0297 0.0188
 ok
 
 ----------------------------------------------------------------------
-Ran 9 tests in 0.306s
+Ran 9 tests in 0.614s
 
 OK
