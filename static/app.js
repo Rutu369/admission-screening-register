@@ -31,7 +31,15 @@ const table=(titles,rows)=>`<div class="scroll"><table><thead><tr>${titles.map(t
 const tr=(...vals)=>'<tr>'+vals.map(x=>`<td>${x}</td>`).join('')+'</tr>';
 const dateText=d=>new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
 async function api(action,fields={}){
- const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...fields,action})});
+ let r;
+ try{
+ r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...fields,action})});
+ }catch{
+  const local=['127.0.0.1','localhost'].includes(location.hostname);
+  const help=local?'Check that Start-Windows.bat is running and keep its window open.':'Check your connection and reopen the project if necessary.';
+  const saved=action==='register'?' In another tab, try signing in with your new username before submitting again.':'';
+  throw Error('No response from the server. '+help+saved);
+ }
  const data=await r.json();
  if(r.status===401){me=null;throw Error('Sign in to continue.')}
  if(!r.ok) throw Error(data.error);
@@ -264,7 +272,7 @@ root.addEventListener('submit',async e=>{
  if(act==='register'){
   flash=notice('Application A'+res.id+' registered.');
   if(me)return go('app/'+res.id);
-  await api('login',{login:d.login,password:d.password});
+  flash=notice('Application A'+res.id+' registered. If asked, sign in with your new username.');
   history.replaceState(null,'','#detail');
   return start();
  }

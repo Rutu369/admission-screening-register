@@ -219,6 +219,12 @@ class Web(BaseHTTPRequestHandler):
                 if d['action'] not in ('backup','restore'):
                     reg.run('BEGIN IMMEDIATE')
                 response=handle(reg,user,d)
+            # Only issue the new applicant's session after registration commits.
+            # A clerk registering another student keeps their own session.
+            if d['action']=='register' and not user:
+                token=secrets.token_urlsafe(32)
+                SESSIONS[token]=(reg.actor,time.time()+8*3600)
+                return self.send(response,cookie=token)
             return self.send(response)
         if not user:
             return self.send({'error':'Sign in again.'},status=401)
@@ -242,22 +248,30 @@ class Web(BaseHTTPRequestHandler):
 
     def do_GET(self):
         with LOCK:
-            reg=Register(DATA/'register.sqlite')
+            reg=None
             try:
+                reg=Register(DATA/'register.sqlite')
                 self.dispatch(reg)
             except PermissionError as exc:
                 self.send({'error':str(exc)},status=403)
             except sqlite3.IntegrityError as exc:
                 msg=str(exc)
                 if 'users.login' in msg:
-                    msg='That login is taken. Choose another.'
+                    msg='This username already exists. If you just applied, sign in to check your application.'
                 self.send({'error':msg},status=400)
             except (ValueError,KeyError,TypeError,AttributeError,OverflowError,IndexError) as exc:
                 self.send({'error':str(exc) if type(exc)==ValueError else 'Check the submitted fields.'},status=400)
+            except sqlite3.OperationalError as exc:
+                if 'locked' in str(exc).lower() or 'busy' in str(exc).lower():
+                    msg='Database busy. Finish any edits in DB Browser for SQLite, close the database and retry.'
+                else:
+                    msg='Cannot access the database. Check that the project folder is writable and restart Python.'
+                self.send({'error':msg},status=503)
             except sqlite3.Error:
                 self.send({'error':'Database operation refused. Check the record and try again.'},status=409)
             finally:
-                reg.db.close()
+                if reg is not None:
+                    reg.db.close()
     do_POST=do_GET
 
 

@@ -81,6 +81,11 @@ def exercise(url):
         for name in ['marksheet','identity']:
             t.set_input_files(f'[name={name}]',app.ROOT/'static/sample.pdf')
         assert t.evaluate('document.documentElement.scrollWidth')==390
+        # A failed connection should leave both uploads and all fields available.
+        t.route('**/api',lambda route: route.abort(),times=1)
+        t.click('button:text("Submit application")')
+        t.wait_for_selector('text=No response from the server')
+        expect(t.locator('[name=pcm]')).to_have_value('76.50')
         t.click('button:text("Submit application")')
         t.wait_for_selector('text=registered.')
         t.wait_for_selector('text=76.50%')
