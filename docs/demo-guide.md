@@ -26,10 +26,10 @@ Applicants can also register from the sign-in page. The database generates a uni
 
 ## Five-minute walkthrough
 
-1. Sign in as officer. Open A102. The preview shows R-05 for the missing marksheet and R-06 for the uploaded ID proof awaiting verification. Click **Record blocked attempt**. Show that the stage stays the same and a new entry appears in Decision history.
+1. Sign in as officer. Open A102. The preview shows R-05 for the missing marksheet and R-06 for the uploaded ID proof awaiting verification. Click **Check and continue**. Both issues stay visible and the application stays in Document Verification. Open **Optional checks** for warnings that do not block progress.
 2. Sign out and enter as clerk. Find A102, download the sample PDF and upload it under Marksheet. Save **Verified** separately for the marksheet and ID proof. The clerk and time appear below each. Replacing a file clears verification. Marking it Missing removes the file.
 3. Switch to officer, open A102 and advance to Eligibility. Save 44.99 for PCM. The preview shows R-08. Change it to 45.00 and save again. The applicant is ready even with a fee warning. Advance, write a rationale and approve. A103 and A106 initially show the below-cutoff and exact-cutoff cases.
-4. Check Reports and Audit history. Filter Applicants by status and select Export CSV. The export includes every filtered page. The register shows 20 at a time. Search supports ID, phone or name.
+4. Open **Reports** for stage and quota totals. Under **Daily screening**, open **Audit history** to see saved reviews. Filter Applicants by status and select Export CSV. The export includes every filtered page. The register shows 20 at a time. Search supports ID, phone or name.
 5. As admin, make a backup before experimenting. Under Rule register select BCA, PCM cut-off and 50. Choose End previous version the day before. Use today through the end of the current example period. Save and check A106 again. A new rule version starts on a different day from the previous version. Overlapping periods are refused. Restore the backup to return to the earlier rules. Restoring also saves the current state and ends all sessions.
 
 ## Rule assumptions
@@ -42,7 +42,7 @@ Applicants can also register from the sign-in page. The database generates a uni
 
 ## Gate 3 evidence
 
-Run `python testing/checks.py` from the extracted folder. Tests run in a separate in-memory database and leave your data alone. Read testing/results.txt for the captured run. For the optional browser suite, install Playwright and Chromium in a separate test environment, then run `python testing/browser_check.py`. See testing/browser-results.txt for captured browser results.
+Run `python testing/checks.py` from the extracted folder. Tests run in a separate in-memory database and leave your data alone. Read testing/results.txt for the captured run. For the optional browser suite, install Playwright and Chromium in a separate test environment, then run `python testing/browser_check.py`. The saved browser results are from the original Gate 3 interface. Run the updated browser test to verify the simplified interface.
 
 | Assessment | Evidence |
 | --- | --- |

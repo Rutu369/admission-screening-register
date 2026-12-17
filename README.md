@@ -6,11 +6,11 @@ This Python web app helps a college track applications from registration to a fi
 
 **[Run the demo](#run-the-demo) · [Understand the code](#follow-one-application-through-the-code) · [Faculty walkthrough](docs/demo-guide.md#five-minute-walkthrough) · [Test evidence](docs/demo-guide.md#gate-3-evidence) · [Team guide](CONTRIBUTING.md)**
 
-![Applicant register showing the current stage and result for each fictional applicant](docs/images/main.png)
+**First demo** · Open A102 as an officer. The two problems appear together. To fix them, sign in as a clerk and verify the documents. The officer can then move the application forward.
 
 ## Run the demo
 
-GitHub displays the source code and screenshots. To use the application, run it on your computer.
+GitHub displays the source code and the setup guide. To use the application, run it on your computer.
 
 1. Install [Python 3.10 or newer](https://www.python.org/downloads/) with SQLite support.
 2. On this repository page select **Code → Download ZIP**. Extract the archive.
@@ -36,9 +36,9 @@ All demo usernames use the password `Demo@123`. Sign out before switching roles.
 
 **Registration → Document Verification → Eligibility → Final Decision**
 
-![A102 with a missing marksheet and an unverified ID proof](docs/images/detail.png)
+The applicant page shows the current stage and its checks. Open **Reports → Audit history** for past reviews.
 
-When you open A102 and click **Record blocked attempt**, four parts work together.
+When you open A102 and click **Check and continue**, four parts work together.
 
 | Step | File | What happens |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ The first run creates **data/register.sqlite** on your computer. Each download s
 Open a terminal in the project folder. Run `python testing/checks.py` or `python3 testing/checks.py`. The checks use a separate database.
 
 - [Test cases](testing/checks.py) and [recorded results](testing/results.txt) cover the example 45% cut-off, access checks, blocked decisions and attempts to bypass the form.
-- [Browser test](testing/browser_check.py) and [browser results](testing/browser-results.txt) cover all five roles.
+- [Browser test](testing/browser_check.py) covers all five roles. The [saved browser results](testing/browser-results.txt) describe the earlier interface.
 - [Defect notes](testing/defects.md) explain problems found during development and how to retest them.
 
 The [demo guide](docs/demo-guide.md) includes the assessment mapping and the assumptions behind the sample rules. Confirm actual cut-offs and admissions policies with the college before any real use.
